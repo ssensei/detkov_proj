@@ -1,0 +1,194 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>Калькулятор ипотеки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724; /* deep navy */
+      --card:#0b1220;
+      --glass: rgba(255,255,255,0.04);
+      --accent1: linear-gradient(135deg,#6ee7b7 0%, #3b82f6 100%);
+      --accent2: #7c3aed;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --glass-border: rgba(255,255,255,0.06);
+      color-scheme: dark;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1000px 400px at 10% 10%, rgba(59,130,246,0.08), transparent),
+                  radial-gradient(800px 300px at 90% 90%, rgba(124,58,237,0.06), transparent),
+                  var(--bg);
+      display:flex;align-items:center;justify-content:center;padding:32px;
+      -webkit-font-smoothing:antialiased;
+    }
+    .wrap{
+      width:100%;max-width:1000px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid var(--glass-border); border-radius:16px; padding:24px; display:grid; gap:20px;
+      grid-template-columns: 1fr 360px; box-shadow: 0 8px 40px rgba(2,6,23,0.6);
+    }
+    @media (max-width:900px){.wrap{grid-template-columns:1fr; max-width:720px}}
+    header{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:56px;height:56px;border-radius:12px;background:var(--accent1);display:flex;align-items:center;justify-content:center;color:#022;
+      font-weight:800;font-size:18px;box-shadow:0 6px 20px rgba(59,130,246,0.12);
+    }
+    header h1{margin:0;font-size:18px}
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    .form{padding:12px 6px}
+    .control{display:flex;flex-direction:column;margin-bottom:12px}
+    .control label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    .control input[type="range"]{width:100%}
+    input[type=text], input[type=number], select{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid var(--glass-border); padding:10px 12px; border-radius:10px; color:#e6eef8; outline:none; font-size:15px
+    }
+    .row{display:flex;gap:12px}
+    .row .col{flex:1}
+
+    .result-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015));
+      border:1px solid var(--glass-border); border-radius:12px;padding:18px; color:#e6eef8;
+      display:flex;flex-direction:column;gap:12px;align-items:stretch; justify-content:space-between;
+    }
+    .big-number{font-size:28px;font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+    .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .kpi{background:var(--glass);border-radius:10px;padding:12px; border:1px solid rgba(255,255,255,0.02)}
+    .kpi .label{font-size:12px;color:var(--muted)}
+    .kpi .value{font-weight:700;font-size:16px}
+
+    .btn{
+      display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600
+    }
+    .btn-gradient{background:var(--accent1);color:#042033;box-shadow:0 8px 24px rgba(59,130,246,0.14)}
+    .btn-ghost{background:transparent;border:1px solid var(--glass-border);color:var(--muted);color:var(--muted)}
+
+    footer.small{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+
+    /* sliders and small helpers */
+    .range-row{display:flex;align-items:center;gap:12px}
+    .chip{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;font-size:13px;border:1px solid rgba(255,255,255,0.02)}
+
+    /* small table for amortization (collapsed by default) */
+    .amort{
+      margin-top:12px; max-height:220px; overflow:auto; border-radius:10px; border:1px solid rgba(255,255,255,0.02);
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+    }
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px 10px;text-align:right;border-bottom:1px dashed rgba(255,255,255,0.02)}
+    th{position:sticky;top:0;background:rgba(2,6,23,0.5);color:var(--muted);font-weight:600;text-align:right}
+    td.left, th.left{text-align:left}
+
+    .note{font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application">
+    <div>
+      <header>
+        <div class="logo">ip</div>
+        <div>
+          <h1>Калькулятор ипотеки</h1>
+          <p>Моментальный расчет ежемесячного платежа, итоговой переплаты и амортизации.</p>
+        </div>
+      </header>
+
+      <section class="form" aria-label="Параметры кредита">
+        <div class="control">
+          <label for="amount">Стоимость недвижимости (₽)</label>
+          <input id="amount" type="number" inputmode="numeric" min="0" step="10000" value="7000000">
+        </div>
+
+        <div class="row">
+          <div class="col control">
+            <label for="down">Первоначальный взнос (₽)</label>
+            <input id="down" type="number" min="0" step="10000" value="1400000">
+          </div>
+          <div class="col control">
+            <label for="term">Срок кредита (лет)</label>
+            <input id="term" type="number" min="1" max="40" value="20">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col control">
+            <label for="rate">Процентная ставка годовая (%)</label>
+            <input id="rate" type="number" step="0.01" min="0" value="8.5">
+          </div>
+          <div class="col control">
+            <label for="type">Тип платежа</label>
+            <select id="type">
+              <option value="annuity">Аннуитетный</option>
+              <option value="differ">Дифференцированный</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="align-items:center; margin-top:6px">
+          <div class="chip">Сумма кредита: <span id="loan-sum" style="font-weight:700;margin-left:8px">—</span></div>
+          <div style="flex:1"></div>
+          <button class="btn btn-gradient" id="calc">Рассчитать</button>
+          <button class="btn" id="reset">Сброс</button>
+        </div>
+
+      </section>
+    </div>
+
+    <aside class="result-card" aria-label="Результаты расчета">
+      <div>
+        <div class="muted">Ежемесячный платеж</div>
+        <div class="big-number" id="monthly">— ₽</div>
+        <div class="note">Итоговая переплата и общая сумма выплат рассчитываются ниже.</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Общая сумма выплат</div>
+          <div class="value" id="total-pay">— ₽</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Переплата по %</div>
+          <div class="value" id="total-interest">— ₽</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Сумма кредита</div>
+          <div class="value" id="loan-amount">— ₽</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Ставка / Срок</div>
+          <div class="value" id="meta">—</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px">
+        <div class="muted">Показать амортизацию (первые 36 мес)</div>
+        <label style="display:inline-flex;align-items:center;gap:8px">
+          <input type="checkbox" id="show-amort">
+        </label>
+      </div>
+
+      <div class="amort" id="amort-container" hidden>
+        <table aria-label="Амортизационная таблица">
+          <thead><tr><th class="left">Месяц</th><th>Платёж</th><th>Проценты</th><th>Основной долг</th><th>Остаток</th></tr></thead>
+          <tbody id="amort-body"></tbody>
+        </table>
+      </div>
+      <div class="small muted" style="margin-top:8px">* Рассчитано в образовательных целях. Для точного расчёта обращайтесь в банк.</div>
+
+    </aside>
+  </div>
+  <script src="{% static 'calculator/script.js' %}"></script>
+</body>
